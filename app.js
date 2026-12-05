@@ -3,8 +3,9 @@
 const CFG = {
   systems:     { label: 'Systems',     practice: [10, 25, 50, 100], practiceDefault: 10, exam: 100 },
   performance: { label: 'Performance', practice: [10],              practiceDefault: 10, exam: 10 },
+  memory:      { label: 'Memory',      practice: [10],              practiceDefault: 10, exam: 10 },
 };
-const PASS_MARK = 75;
+const PASS_MARK = 80;
 const LS_PROGRESS = 'a330.progress.v1', LS_SESSION = 'a330.session.v1', LS_PREF = 'a330.pref.v1';
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -66,7 +67,8 @@ function rich(text, u) {
   return h;
 }
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const pool = set => Q.filter(q => q.set === set);
+const pool = set => Q.filter(q => (q.sets || [q.set]).includes(set));
+const sizeFor = (set, n) => Math.min(n, pool(set).length);   // a small set (Memory) uses all its questions
 const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
 function setTitle(t, home = true) { $('#title').textContent = t; $('#btnHome').hidden = !home; }
 function barButtons(html) { $('#barRight').innerHTML = html || ''; }
@@ -117,7 +119,8 @@ function home() {
       <div class="muted small">Question ${sess.i + 1} of ${sess.ids.length}</div></div><span class="spacer"></span>
       <button class="btn" id="discard">Discard</button><button class="btn primary" id="resume">Resume</button></div></div>`;
   }
-  for (const set of ['systems', 'performance']) {
+  for (const set of Object.keys(CFG)) {
+    if (!pool(set).length) continue;
     const c = CFG[set], st = setStats(set);
     const nSel = set === 'systems' ? (c.practice.includes(PREF.n) ? PREF.n : c.practiceDefault) : 10;
     h += `<div class="card"><h2>${c.label}</h2>
@@ -128,9 +131,9 @@ function home() {
       <p class="small muted" style="margin:.2rem 0 .8rem">Every question has been shown at least ${st.min}×. New sessions take the least-shown questions first.</p>
       <div class="modes">
         <div class="mode"><h3>Practice</h3><p class="small muted">Answer is shown after each question.</p>
-          ${c.practice.length > 1 ? `<div class="seg" data-set="${set}">${c.practice.map(n => `<button data-n="${n}" class="${n === nSel ? 'on' : ''}">${n}</button>`).join('')}</div>` : `<p class="small"><b>10</b> questions</p>`}
+          ${c.practice.length > 1 ? `<div class="seg" data-set="${set}">${c.practice.map(n => `<button data-n="${n}" class="${n === nSel ? 'on' : ''}">${n}</button>`).join('')}</div>` : `<p class="small"><b>${sizeFor(set, c.practice[0])}</b> questions</p>`}
           <div style="margin-top:.7rem"><button class="btn primary" data-start="${set}" data-mode="practice">Start practice</button></div></div>
-        <div class="mode"><h3>Exam</h3><p class="small muted">${c.exam} questions · grade and answers at the end · pass mark ${PASS_MARK}%.</p>
+        <div class="mode"><h3>Exam</h3><p class="small muted">${sizeFor(set, c.exam)} questions · grade and answers at the end · pass mark ${PASS_MARK}%.</p>
           <div style="margin-top:.7rem"><button class="btn primary" data-start="${set}" data-mode="exam">Start exam</button></div></div>
       </div></div>`;
   }
@@ -147,7 +150,7 @@ function home() {
   });
   view.querySelectorAll('[data-start]').forEach(b => b.onclick = () => {
     const set = b.dataset.start, mode = b.dataset.mode;
-    const n = mode === 'exam' ? CFG[set].exam : (set === 'systems' ? (CFG.systems.practice.includes(PREF.n) ? PREF.n : 10) : 10);
+    const n = sizeFor(set, mode === 'exam' ? CFG[set].exam : (set === 'systems' ? (CFG.systems.practice.includes(PREF.n) ? PREF.n : 10) : CFG[set].practice[0]));
     const s = { set, mode, ids: pick(set, n), i: 0, ans: {}, checked: {}, flags: {}, seen: {}, done: false, started: Date.now() };
     saveJSON(LS_SESSION, s); quiz(s);
   });
@@ -309,10 +312,11 @@ function finish() {
 }
 function results(s, ids, score) {
   const pct = ids.length ? Math.round(100 * score / ids.length) : 0, exam = s.mode === 'exam';
+  const passed = ids.length > 0 && score * 100 >= PASS_MARK * ids.length;   // exact, not the rounded %
   setTitle(`${CFG[s.set].label} · Results`);
   barButtons('');
-  let h = `<div class="card center"><div class="score ${exam ? (pct >= PASS_MARK ? 'pass' : 'fail') : ''}">${pct}%</div>
-    <p>${score} of ${ids.length} correct${exam ? ` — <b class="${pct >= PASS_MARK ? 'pass' : 'fail'}">${pct >= PASS_MARK ? 'PASS' : 'FAIL'}</b> (pass mark ${PASS_MARK}%)` : ''}</p>
+  let h = `<div class="card center"><div class="score ${exam ? (passed ? 'pass' : 'fail') : ''}">${pct}%</div>
+    <p>${score} of ${ids.length} correct${exam ? ` — <b class="${passed ? 'pass' : 'fail'}">${passed ? 'PASS' : 'FAIL'}</b> (pass mark ${PASS_MARK}%)` : ''}</p>
     <div class="row" style="justify-content:center"><button class="btn" id="fAll">All</button><button class="btn" id="fWrong">Wrong only</button></div></div>
     <div class="card" id="list">`;
   ids.forEach((id, k) => {

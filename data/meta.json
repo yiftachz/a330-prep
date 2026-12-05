@@ -1,11 +1,12 @@
 {
- "version": "2026.12.05-39596c",
+ "version": "2026.12.05-e0700c",
  "salt": "Sf3MrJ6x03LdlID3Q7dcGA==",
  "iter": 310000,
  "check": "tI/KJe5Obx3T+Jvw3kmnLIgedVGjh4Fg4H6vQJgq83qmV4I=",
- "sources": "Systems & Performance example questions",
+ "sources": "Systems, Performance & Memory example questions",
  "counts": {
   "systems": 242,
-  "performance": 28
+  "performance": 28,
+  "memory": 7
  }
 }
