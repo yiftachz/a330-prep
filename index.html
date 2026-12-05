@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3b66">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="A330 Prep">
+<meta name="robots" content="noindex, nofollow">
+<title>A330 Exam Practice</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header id="bar">
+  <button id="btnHome" class="icon" aria-label="Home" hidden>&#8962;</button>
+  <div id="title">A330 Exam Practice</div>
+  <div id="barRight"></div>
+</header>
+<main id="view"><p class="muted center">Loading…</p></main>
+<div id="viewer" hidden>
+  <div class="vbar"><span id="vcap"></span><button id="vzoom" class="vbtn">Zoom</button><button id="vclose" class="vbtn">Close &#10005;</button></div>
+  <div id="vbody"></div>
+</div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script src="app.js"></script>
+</body>
+</html>
